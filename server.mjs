@@ -51,7 +51,7 @@ async function gcFetch(path) {
 async function gcLookup(steamid) {
   // a busca da própria GC por SteamID redireciona para /player/<id da GC>
   const r = await gcFetch(`/buscar?busca=${steamid}`);
-  if (r.status === 403 || (r.headers.get("location") || "").includes("/auth")) { gcState.ok = false; return { status: 401, body: { error: "gc_session" } }; }
+  if (r.status === 403 || (r.headers.get("location") || "").includes("/auth")) { gcState.ok = false; return { status: 401, body: { error: "gc_session", upstream: r.status, server: r.headers.get("server"), loc: (r.headers.get("location") || "").slice(0, 60) } }; }
   const loc = r.headers.get("location") || "";
   const m = loc.match(/\/player\/(\d+)/);
   return { status: 200, body: { steamid, gc_id: m ? m[1] : null } };
@@ -59,7 +59,7 @@ async function gcLookup(steamid) {
 
 async function gcBox(gcId) {
   const r = await gcFetch(`/api/box/init/${gcId}`);
-  if (r.status === 401 || r.status === 403) { gcState.ok = false; return { status: 401, body: { error: "gc_session" } }; }
+  if (r.status === 401 || r.status === 403) { gcState.ok = false; return { status: 401, body: { error: "gc_session", upstream: r.status, server: r.headers.get("server"), loc: (r.headers.get("location") || "").slice(0, 60) } }; }
   if (!r.ok) return { status: r.status, body: { error: "gc" } };
   const d = await r.json();
   gcState.ok = !!d.loggedUser;
